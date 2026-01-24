@@ -21,6 +21,8 @@ export interface SmithyTanStackQueryOptions {
   mutations?: boolean;
   /** Custom prefix for query keys */
   queryKeyPrefix?: string[];
+  /** Format output with Prettier (default: true) */
+  format?: boolean;
 }
 
 export interface GenerateResult {
@@ -102,6 +104,7 @@ export class SmithyTanStackQuery {
         exclude: this.options.exclude,
         generateMutations,
         queryKeyPrefix: this.options.queryKeyPrefix,
+        format: this.options.format,
       },
       serviceName,
       clientName,

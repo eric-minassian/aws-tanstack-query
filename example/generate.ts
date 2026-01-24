@@ -8,6 +8,7 @@ const dynamodb = new SmithyTanStackQuery({
   outDir: './src/generated/dynamodb',
   include: ['Get*', 'Put*', 'Delete*', 'Update*', 'Query', 'Scan', 'Describe*', 'List*'],
   exclude: ['*Backup*', '*Export*', '*Import*'],
+  format: false
 });
 
 const s3 = new SmithyTanStackQuery({
@@ -15,6 +16,7 @@ const s3 = new SmithyTanStackQuery({
   client: '@aws-sdk/client-s3',
   outDir: './src/generated/s3',
   include: ['Get*', 'Put*', 'Delete*', 'List*', 'Head*', 'Copy*'],
+  format: false
 });
 
 await generate([dynamodb, s3]);

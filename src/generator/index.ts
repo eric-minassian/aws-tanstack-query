@@ -80,7 +80,9 @@ export async function generateFiles(context: GeneratorContext): Promise<void> {
     code: queryKeysCode,
   });
 
-  await writeFormattedFile(join(outputDir, "query-keys.ts"), queryKeysContent);
+  const shouldFormat = config.format !== false;
+
+  await writeFormattedFile(join(outputDir, "query-keys.ts"), queryKeysContent, shouldFormat);
 
   // Generate queries.ts (all queries in one file)
   if (queryFunctions.length > 0) {
@@ -103,7 +105,7 @@ export async function generateFiles(context: GeneratorContext): Promise<void> {
       code: queryFunctions.join("\n\n"),
     });
 
-    await writeFormattedFile(join(outputDir, "queries.ts"), queriesContent);
+    await writeFormattedFile(join(outputDir, "queries.ts"), queriesContent, shouldFormat);
   }
 
   // Generate mutations.ts (all mutations in one file)
@@ -127,22 +129,16 @@ export async function generateFiles(context: GeneratorContext): Promise<void> {
       code: mutationFunctions.join("\n\n"),
     });
 
-    await writeFormattedFile(
-      join(outputDir, "mutations.ts"),
-      mutationsContent
-    );
+    await writeFormattedFile(join(outputDir, "mutations.ts"), mutationsContent, shouldFormat);
   }
 
   // Generate create-queries.ts (factory function)
   const factoryContent = generateFactoryFunction(context);
-  await writeFormattedFile(
-    join(outputDir, "create-queries.ts"),
-    factoryContent
-  );
+  await writeFormattedFile(join(outputDir, "create-queries.ts"), factoryContent, shouldFormat);
 
   // Generate index.ts
   const indexContent = generateIndexFile(context, queryFunctions.length > 0, mutationFunctions.length > 0);
-  await writeFormattedFile(join(outputDir, "index.ts"), indexContent);
+  await writeFormattedFile(join(outputDir, "index.ts"), indexContent, shouldFormat);
 }
 
 interface FileContentOptions {
@@ -322,8 +318,14 @@ function generateIndexFile(
 
 async function writeFormattedFile(
   filePath: string,
-  content: string
+  content: string,
+  shouldFormat: boolean = true
 ): Promise<void> {
+  if (!shouldFormat) {
+    await writeFile(filePath, content, "utf-8");
+    return;
+  }
+
   try {
     const formatted = await format(content, {
       parser: "typescript",

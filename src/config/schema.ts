@@ -7,4 +7,5 @@ export interface ClientConfig {
   exclude?: string[];
   generateMutations?: boolean;
   queryKeyPrefix?: string[];
+  format?: boolean;
 }
