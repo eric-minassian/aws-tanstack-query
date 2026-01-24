@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/eric-minassian/aws-tanstack-query/compare/v0.2.0...v0.2.1) (2026-01-24)
+
+
+### Bug Fixes
+
+* combine release-please and publish into one workflow ([a46d77e](https://github.com/eric-minassian/aws-tanstack-query/commit/a46d77e4cf0d5d718b8228ae046d542e2399be0e))
+
 ## [0.2.0](https://github.com/eric-minassian/aws-tanstack-query/compare/v0.1.1...v0.2.0) (2026-01-24)
 
 
