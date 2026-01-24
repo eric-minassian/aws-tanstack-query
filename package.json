@@ -1,0 +1,58 @@
+{
+  "name": "smithy-tanstack-query",
+  "version": "0.1.0",
+  "author": "",
+  "main": "./dist/index.js",
+  "dependencies": {
+    "commander": "^12.1.0",
+    "prettier": "^3.3.3",
+    "ts-morph": "^24.0.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.975.0",
+    "@tanstack/react-query": "^5.0.0",
+    "@types/node": "^22.5.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "smithy-tanstack-query": "./dist/cli.js"
+  },
+  "description": "Generate TanStack Query options from Smithy-generated TypeScript clients",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "smithy",
+    "tanstack-query",
+    "react-query",
+    "aws-sdk",
+    "codegen"
+  ],
+  "license": "MIT",
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "lint": "eslint src/",
+    "format": "prettier --write src/",
+    "prepublishOnly": "npm run build"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts"
+}
