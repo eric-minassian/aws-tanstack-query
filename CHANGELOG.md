@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/eric-minassian/aws-tanstack-query/compare/v0.2.1...v0.2.2) (2026-01-24)
+
+
+### Bug Fixes
+
+* upgrade npm for OIDC trusted publishing support ([54f8bc1](https://github.com/eric-minassian/aws-tanstack-query/commit/54f8bc1a2465dc89391cabde3c51e8dd5d5867d5))
+
 ## [0.2.1](https://github.com/eric-minassian/aws-tanstack-query/compare/v0.2.0...v0.2.1) (2026-01-24)
 
 
