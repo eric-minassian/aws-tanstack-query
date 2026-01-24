@@ -1,6 +1,6 @@
 {
   "name": "aws-tanstack-query",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Generate TanStack Query options from AWS SDK clients",
   "author": "Eric Minassian",
   "license": "MIT",
