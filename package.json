@@ -2,16 +2,16 @@
   "name": "aws-tanstack-query",
   "version": "0.1.0",
   "description": "Generate TanStack Query options from AWS SDK clients",
-  "author": "Eric Allam",
+  "author": "Eric Minassian",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ericallam/aws-tanstack-query.git"
+    "url": "git+https://github.com/eric-minassian/aws-tanstack-query.git"
   },
   "bugs": {
-    "url": "https://github.com/ericallam/aws-tanstack-query/issues"
+    "url": "https://github.com/eric-minassian/aws-tanstack-query/issues"
   },
-  "homepage": "https://github.com/ericallam/aws-tanstack-query#readme",
+  "homepage": "https://github.com/eric-minassian/aws-tanstack-query#readme",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
