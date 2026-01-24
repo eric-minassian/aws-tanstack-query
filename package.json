@@ -1,5 +1,5 @@
 {
-  "name": "smithy-tanstack-query",
+  "name": "aws-tanstack-query",
   "version": "0.1.0",
   "author": "",
   "main": "./dist/index.js",
@@ -23,9 +23,9 @@
     }
   },
   "bin": {
-    "smithy-tanstack-query": "./dist/cli.js"
+    "aws-tanstack-query": "./dist/cli.js"
   },
-  "description": "Generate TanStack Query options from Smithy-generated TypeScript clients",
+  "description": "Generate TanStack Query options from AWS SDK clients",
   "engines": {
     "node": ">=18.0.0"
   },
@@ -33,10 +33,10 @@
     "dist"
   ],
   "keywords": [
-    "smithy",
+    "aws",
+    "aws-sdk",
     "tanstack-query",
     "react-query",
-    "aws-sdk",
     "codegen"
   ],
   "license": "MIT",

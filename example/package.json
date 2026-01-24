@@ -1,5 +1,5 @@
 {
-  "name": "smithy-tanstack-query-example",
+  "name": "aws-tanstack-query-example",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@types/react": "^18.3.0",
-    "smithy-tanstack-query": "link:..",
+    "aws-tanstack-query": "link:..",
     "typescript": "^5.5.0"
   }
 }

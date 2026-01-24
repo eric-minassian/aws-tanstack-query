@@ -1,4 +1,4 @@
-// For published package, use: import { SmithyTanStackQuery, generate } from 'smithy-tanstack-query';
+// For published package, use: import { SmithyTanStackQuery, generate } from 'aws-tanstack-query';
 // For local development, use relative import:
 import { SmithyTanStackQuery, generate } from '../dist/index.js';
 

@@ -7,8 +7,8 @@ import { SmithyTanStackQuery, generate } from "./index.js";
 const program = new Command();
 
 program
-  .name("smithy-tanstack-query")
-  .description("Generate TanStack Query options from Smithy-generated TypeScript clients")
+  .name("aws-tanstack-query")
+  .description("Generate TanStack Query options from AWS SDK clients")
   .version("0.1.0");
 
 program
@@ -27,7 +27,7 @@ program
         }
       } else {
         // Try default config paths
-        for (const name of ["smithy-query.config.ts", "smithy-query.config.js", "smithy-query.config.mjs"]) {
+        for (const name of ["aws-query.config.ts", "aws-query.config.js", "aws-query.config.mjs"]) {
           const p = resolve(name);
           if (existsSync(p)) {
             configPath = p;
@@ -37,7 +37,7 @@ program
       }
 
       if (!configPath) {
-        console.error("No config file found. Create smithy-query.config.ts or specify with -c");
+        console.error("No config file found. Create aws-query.config.ts or specify with -c");
         process.exit(1);
       }
 
@@ -65,15 +65,15 @@ program
 
 program
   .command("init")
-  .description("Create a smithy-query.config.ts file")
+  .description("Create an aws-query.config.ts file")
   .action(async () => {
-    const configPath = resolve("smithy-query.config.ts");
+    const configPath = resolve("aws-query.config.ts");
     if (existsSync(configPath)) {
       console.error("Config file already exists");
       process.exit(1);
     }
 
-    const content = `import { SmithyTanStackQuery, generate } from 'smithy-tanstack-query';
+    const content = `import { SmithyTanStackQuery, generate } from 'aws-tanstack-query';
 
 const dynamodb = new SmithyTanStackQuery({
   name: 'DynamoDB',
@@ -89,16 +89,16 @@ const dynamodb = new SmithyTanStackQuery({
 //   outDir: './src/generated/s3',
 // });
 
-// Run with: bun run smithy-query.config.ts
+// Run with: bun run aws-query.config.ts
 await generate([dynamodb]);
 
-// Or export for CLI: npx smithy-tanstack-query generate
+// Or export for CLI: npx aws-tanstack-query generate
 export default [dynamodb];
 `;
 
     const { writeFile } = await import("fs/promises");
     await writeFile(configPath, content, "utf-8");
-    console.log("Created smithy-query.config.ts");
+    console.log("Created aws-query.config.ts");
   });
 
 program.parse();

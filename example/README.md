@@ -1,6 +1,6 @@
-# smithy-tanstack-query Example
+# aws-tanstack-query Example
 
-This example demonstrates how to use `smithy-tanstack-query` to generate type-safe TanStack Query options from AWS SDK clients.
+This example demonstrates how to use `aws-tanstack-query` to generate type-safe TanStack Query options from AWS SDK clients.
 
 ## Setup
 
@@ -17,7 +17,7 @@ bun run generate
 Create a `generate.ts` file (or any name you prefer):
 
 ```typescript
-import { SmithyTanStackQuery, generate } from 'smithy-tanstack-query';
+import { SmithyTanStackQuery, generate } from 'aws-tanstack-query';
 
 const dynamodb = new SmithyTanStackQuery({
   name: 'DynamoDB',
@@ -49,7 +49,7 @@ export default [dynamodb, s3];
 bun run generate.ts
 
 # Or use CLI to find and run config
-npx smithy-tanstack-query generate
+npx aws-tanstack-query generate
 ```
 
 ## Generated Files
