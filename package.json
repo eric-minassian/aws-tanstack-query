@@ -41,6 +41,7 @@
   "keywords": [
     "aws",
     "aws-sdk",
+    "smithy",
     "tanstack-query",
     "react-query",
     "codegen",
