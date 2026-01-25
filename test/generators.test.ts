@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { generateQueryOptions } from "../src/generator/query-options.js";
-import { generateInfiniteQueryOptions } from "../src/generator/infinite-query-options.js";
-import { generateMutationOptions } from "../src/generator/mutation-options.js";
-import { generateQueryKeys } from "../src/generator/query-keys.js";
+import {
+  renderQueryOptions,
+  renderInfiniteQueryOptions,
+  renderMutationOptions,
+  renderQueryKeys,
+} from "../src/generator/templates.js";
 import type { ClassifiedOperation } from "../src/analyzer/operation-classifier.js";
 import type { ParsedCommand } from "../src/parser/command-parser.js";
 
@@ -49,12 +51,9 @@ function createMutationOperation(operationName: string): ClassifiedOperation {
   };
 }
 
-describe("generateQueryOptions", () => {
+describe("renderQueryOptions", () => {
   it("should generate query options code", () => {
-    const result = generateQueryOptions({
-      serviceName: "DynamoDB",
-      operation: createQueryOperation("GetItem"),
-    });
+    const result = renderQueryOptions("DynamoDB", createQueryOperation("GetItem"));
 
     expect(result.code).toMatchInlineSnapshot(`
       "export function getItemQueryOptions({ client, input }: {
@@ -73,10 +72,7 @@ describe("generateQueryOptions", () => {
   });
 
   it("should return correct imports", () => {
-    const result = generateQueryOptions({
-      serviceName: "S3",
-      operation: createQueryOperation("GetObject"),
-    });
+    const result = renderQueryOptions("S3", createQueryOperation("GetObject"));
 
     expect(result.imports).toEqual({
       tanstack: ["queryOptions"],
@@ -86,22 +82,16 @@ describe("generateQueryOptions", () => {
   });
 
   it("should handle service names with multiple words", () => {
-    const result = generateQueryOptions({
-      serviceName: "CloudFormation",
-      operation: createQueryOperation("DescribeStacks"),
-    });
+    const result = renderQueryOptions("CloudFormation", createQueryOperation("DescribeStacks"));
 
     expect(result.code).toContain("cloudFormationKeys.describeStacks");
     expect(result.code).toContain("CloudFormationClient");
   });
 });
 
-describe("generateInfiniteQueryOptions", () => {
+describe("renderInfiniteQueryOptions", () => {
   it("should generate infinite query options code", () => {
-    const result = generateInfiniteQueryOptions({
-      serviceName: "DynamoDB",
-      operation: createInfiniteQueryOperation("ListTables"),
-    });
+    const result = renderInfiniteQueryOptions("DynamoDB", createInfiniteQueryOperation("ListTables"));
 
     expect(result.code).toMatchInlineSnapshot(`
       "export function listTablesInfiniteQueryOptions({ client, input }: {
@@ -125,10 +115,7 @@ describe("generateInfiniteQueryOptions", () => {
   });
 
   it("should return correct imports", () => {
-    const result = generateInfiniteQueryOptions({
-      serviceName: "S3",
-      operation: createInfiniteQueryOperation("ListObjects"),
-    });
+    const result = renderInfiniteQueryOptions("S3", createInfiniteQueryOperation("ListObjects"));
 
     expect(result.imports).toEqual({
       tanstack: ["infiniteQueryOptions"],
@@ -144,12 +131,9 @@ describe("generateInfiniteQueryOptions", () => {
       // pagination is missing
     };
 
-    expect(() =>
-      generateInfiniteQueryOptions({
-        serviceName: "Test",
-        operation,
-      })
-    ).toThrow("Operation ListItems is classified as infiniteQuery but has no pagination config");
+    expect(() => renderInfiniteQueryOptions("Test", operation)).toThrow(
+      "Operation ListItems is classified as infiniteQuery but has no pagination config"
+    );
   });
 
   it("should use custom pagination token fields", () => {
@@ -167,10 +151,7 @@ describe("generateInfiniteQueryOptions", () => {
       },
     };
 
-    const result = generateInfiniteQueryOptions({
-      serviceName: "DynamoDB",
-      operation,
-    });
+    const result = renderInfiniteQueryOptions("DynamoDB", operation);
 
     expect(result.code).toContain("Omit<ScanCommandInput, 'ExclusiveStartKey'>");
     expect(result.code).toContain("ExclusiveStartKey: pageParam");
@@ -178,12 +159,9 @@ describe("generateInfiniteQueryOptions", () => {
   });
 });
 
-describe("generateMutationOptions", () => {
+describe("renderMutationOptions", () => {
   it("should generate mutation options code", () => {
-    const result = generateMutationOptions({
-      serviceName: "DynamoDB",
-      operation: createMutationOperation("PutItem"),
-    });
+    const result = renderMutationOptions("DynamoDB", createMutationOperation("PutItem"));
 
     expect(result.code).toMatchInlineSnapshot(`
       "export function putItemMutationOptions({ client }: {
@@ -200,10 +178,7 @@ describe("generateMutationOptions", () => {
   });
 
   it("should return correct imports", () => {
-    const result = generateMutationOptions({
-      serviceName: "S3",
-      operation: createMutationOperation("PutObject"),
-    });
+    const result = renderMutationOptions("S3", createMutationOperation("PutObject"));
 
     expect(result.imports).toEqual({
       tanstack: [],
@@ -213,17 +188,14 @@ describe("generateMutationOptions", () => {
   });
 
   it("should handle Delete operations", () => {
-    const result = generateMutationOptions({
-      serviceName: "DynamoDB",
-      operation: createMutationOperation("DeleteItem"),
-    });
+    const result = renderMutationOptions("DynamoDB", createMutationOperation("DeleteItem"));
 
     expect(result.code).toContain("deleteItemMutationOptions");
     expect(result.code).toContain("DeleteItemCommand");
   });
 });
 
-describe("generateQueryKeys", () => {
+describe("renderQueryKeys", () => {
   it("should generate query keys for operations", () => {
     const operations: ClassifiedOperation[] = [
       createQueryOperation("GetItem"),
@@ -231,10 +203,7 @@ describe("generateQueryKeys", () => {
       createMutationOperation("PutItem"),
     ];
 
-    const result = generateQueryKeys({
-      serviceName: "DynamoDB",
-      operations,
-    });
+    const result = renderQueryKeys("DynamoDB", operations);
 
     expect(result.code).toMatchInlineSnapshot(`
       "export const dynamoDBKeys = {
@@ -254,30 +223,24 @@ describe("generateQueryKeys", () => {
       createQueryOperation("DescribeTable"),
     ];
 
-    const result = generateQueryKeys({
-      serviceName: "DynamoDB",
-      operations,
-    });
+    const result = renderQueryKeys("DynamoDB", operations);
 
     expect(result.inputTypes).toContain("GetItemCommandInput");
     expect(result.inputTypes).toContain("DescribeTableCommandInput");
   });
 
   it("should use custom query key prefix", () => {
-    const result = generateQueryKeys({
-      serviceName: "DynamoDB",
-      operations: [createQueryOperation("GetItem")],
-      queryKeyPrefix: ["aws", "dynamodb"],
-    });
+    const result = renderQueryKeys(
+      "DynamoDB",
+      [createQueryOperation("GetItem")],
+      ["aws", "dynamodb"]
+    );
 
     expect(result.code).toContain('all: ["aws","dynamodb"] as const');
   });
 
   it("should handle empty operations list", () => {
-    const result = generateQueryKeys({
-      serviceName: "DynamoDB",
-      operations: [],
-    });
+    const result = renderQueryKeys("DynamoDB", []);
 
     expect(result.code).toContain("dynamoDBKeys = {");
     expect(result.code).toContain("all: ['dynamoDB'] as const");
@@ -285,19 +248,13 @@ describe("generateQueryKeys", () => {
   });
 
   it("should make mutation keys return functions without input", () => {
-    const result = generateQueryKeys({
-      serviceName: "S3",
-      operations: [createMutationOperation("DeleteObject")],
-    });
+    const result = renderQueryKeys("S3", [createMutationOperation("DeleteObject")]);
 
     expect(result.code).toContain("deleteObject: () =>");
   });
 
   it("should make infinite query keys have optional input", () => {
-    const result = generateQueryKeys({
-      serviceName: "S3",
-      operations: [createInfiniteQueryOperation("ListBuckets")],
-    });
+    const result = renderQueryKeys("S3", [createInfiniteQueryOperation("ListBuckets")]);
 
     expect(result.code).toContain("listBuckets: (input?: ListBucketsCommandInput)");
   });

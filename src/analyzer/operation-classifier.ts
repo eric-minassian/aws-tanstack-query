@@ -25,7 +25,7 @@ const QUERY_PREFIXES = [
   "Find",
   "Retrieve",
   "Head",
-  "Batch",
+  "BatchGet",  // BatchGetItem is a read operation
 ];
 
 const MUTATION_PREFIXES = [
@@ -70,6 +70,10 @@ const MUTATION_PREFIXES = [
   "Assume",
   "Deactivate",
   "Activate",
+  "BatchWrite",    // BatchWriteItem is a write operation
+  "BatchPut",      // BatchPutItem is a write operation
+  "BatchDelete",   // BatchDeleteItem is a write operation
+  "BatchExecute",  // BatchExecuteStatement can modify data
 ];
 
 export function classifyOperations(

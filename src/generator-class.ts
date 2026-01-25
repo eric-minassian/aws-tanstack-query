@@ -1,10 +1,20 @@
-import { resolve } from "path";
+import { resolve, dirname, join } from "path";
+import { createRequire } from "module";
+import { pathToFileURL } from "url";
 import type { ClassifiedOperation } from "./analyzer/operation-classifier.js";
 import { loadProject, getServiceName } from "./parser/project-loader.js";
 import { parseCommands, filterCommands } from "./parser/command-parser.js";
 import { parsePaginationConfigs } from "./parser/pagination-parser.js";
 import { classifyOperations } from "./analyzer/operation-classifier.js";
-import { generateFiles, type GeneratorContext } from "./generator/index.js";
+import {
+  generateFiles,
+  type GeneratorContext,
+  type GenerationReport,
+  type ReportEntry,
+} from "./generator/index.js";
+
+// Re-export report types for consumers
+export type { GenerationReport, ReportEntry };
 
 export interface SmithyTanStackQueryOptions {
   /** Service name used in generated code (e.g., 'DynamoDB', 'S3') */
@@ -33,6 +43,8 @@ export interface GenerateResult {
     mutations: number;
   };
   outputDir: string;
+  /** Structured report with warnings, errors, and statistics */
+  report: GenerationReport;
 }
 
 export class SmithyTanStackQuery {
@@ -40,27 +52,40 @@ export class SmithyTanStackQuery {
   readonly options: SmithyTanStackQueryOptions;
 
   constructor(options: SmithyTanStackQueryOptions) {
+    // Validate required options
+    if (!options.name?.trim()) {
+      throw new Error("SmithyTanStackQuery: 'name' is required and cannot be empty");
+    }
+    if (!options.client?.trim()) {
+      throw new Error("SmithyTanStackQuery: 'client' is required and cannot be empty");
+    }
+    if (!options.outDir?.trim()) {
+      throw new Error("SmithyTanStackQuery: 'outDir' is required and cannot be empty");
+    }
+
     this.name = options.name;
     this.options = options;
   }
 
   /** Resolve package name to path via require.resolve */
   private resolveClientPath(): string {
+    // Create require function relative to the user's project (cwd), not the library
+    const userRequire = createRequire(pathToFileURL(join(process.cwd(), "package.json")).href);
+
     try {
       // Try to resolve the package to find its location
-      const resolved = require.resolve(this.options.client);
+      const resolved = userRequire.resolve(this.options.client);
       // Get the node_modules path and append the package name
-      const nodeModulesIndex = resolved.lastIndexOf('node_modules');
+      const nodeModulesIndex = resolved.lastIndexOf("node_modules");
       if (nodeModulesIndex !== -1) {
-        const nodeModulesPath = resolved.substring(0, nodeModulesIndex + 'node_modules'.length);
+        const nodeModulesPath = resolved.substring(0, nodeModulesIndex + "node_modules".length);
         return resolve(nodeModulesPath, this.options.client);
       }
       // Fallback: use dirname of resolved path
-      const { dirname } = require("path");
       return dirname(resolved);
     } catch {
-      // Fallback: assume it's in node_modules
-      return resolve('node_modules', this.options.client);
+      // Fallback: assume it's in node_modules relative to cwd
+      return resolve(process.cwd(), "node_modules", this.options.client);
     }
   }
 
@@ -68,32 +93,18 @@ export class SmithyTanStackQuery {
     const clientPath = this.resolveClientPath();
     const outputDir = resolve(this.options.outDir);
 
-    console.log(`[${this.name}] Loading project from ${this.options.client}...`);
     const loadedProject = loadProject(clientPath);
 
     const serviceName = this.options.name;
     const clientName = `${serviceName}Client`;
 
-    console.log(`[${this.name}] Parsing commands...`);
     let commands = parseCommands(loadedProject);
-    console.log(`[${this.name}] Found ${commands.length} commands`);
-
     commands = filterCommands(commands, this.options.include, this.options.exclude);
-    console.log(`[${this.name}] After filtering: ${commands.length} commands`);
 
-    console.log(`[${this.name}] Parsing pagination configs...`);
     const paginationConfigs = parsePaginationConfigs(loadedProject);
-    console.log(`[${this.name}] Found ${paginationConfigs.size} paginated operations`);
 
-    console.log(`[${this.name}] Classifying operations...`);
     const generateMutations = this.options.mutations ?? true;
     const operations = classifyOperations(commands, paginationConfigs, { generateMutations });
-
-    const queryCount = operations.filter((op) => op.type === "query").length;
-    const infiniteQueryCount = operations.filter((op) => op.type === "infiniteQuery").length;
-    const mutationCount = operations.filter((op) => op.type === "mutation").length;
-
-    console.log(`[${this.name}] Queries: ${queryCount}, Infinite: ${infiniteQueryCount}, Mutations: ${mutationCount}`);
 
     const context: GeneratorContext = {
       config: {
@@ -112,14 +123,21 @@ export class SmithyTanStackQuery {
       clientPackage: this.options.client,
     };
 
-    console.log(`[${this.name}] Generating files to ${outputDir}...`);
-    await generateFiles(context);
-    console.log(`[${this.name}] Done!`);
+    const { reporter } = await generateFiles(context);
+    const report = reporter.getReport();
+
+    // Print warnings/errors if any
+    reporter.printSummary(this.name);
 
     return {
       serviceName,
-      operations: { queries: queryCount, infiniteQueries: infiniteQueryCount, mutations: mutationCount },
+      operations: {
+        queries: report.stats.queriesGenerated,
+        infiniteQueries: report.stats.infiniteQueriesGenerated,
+        mutations: report.stats.mutationsGenerated,
+      },
       outputDir,
+      report,
     };
   }
 
