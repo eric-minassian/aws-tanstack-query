@@ -393,11 +393,13 @@ function generateCreateQueriesFile(project: Project, options: CreateQueriesOptio
 
   // Add input type imports
   const inputTypes = [...new Set(operations.map((op) => op.command.inputType))];
-  sourceFile.addImportDeclaration({
-    moduleSpecifier: clientPackage,
-    namedImports: inputTypes,
-    isTypeOnly: true,
-  });
+  if (inputTypes.length > 0) {
+    sourceFile.addImportDeclaration({
+      moduleSpecifier: clientPackage,
+      namedImports: inputTypes,
+      isTypeOnly: true,
+    });
+  }
 
   // Add query function imports
   const queryOps = operations.filter((op) => op.type === "query" || op.type === "infiniteQuery");
