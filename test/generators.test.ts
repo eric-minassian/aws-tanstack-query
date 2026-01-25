@@ -301,6 +301,21 @@ describe("generateCode", () => {
       const code = result.createQueries.getFullText();
       expect(code).toContain("Omit<ListTablesCommandInput, 'NextToken'>");
     });
+
+    it("should handle empty operations without generating invalid imports", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [],
+      });
+
+      const code = result.createQueries.getFullText();
+      // Should not have empty import like "import type { }"
+      expect(code).not.toMatch(/import\s+type\s*\{\s*\}/);
+      // Should still have the client import
+      expect(code).toContain("import type { DynamoDBClient }");
+    });
   });
 
   describe("index.ts", () => {
