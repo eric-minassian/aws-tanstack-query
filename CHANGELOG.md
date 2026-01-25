@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/eric-minassian/aws-tanstack-query/compare/v0.2.2...v0.2.3) (2026-01-25)
+
+
+### Bug Fixes
+
+* guard against empty namedImports in create-queries.ts generation ([d88158c](https://github.com/eric-minassian/aws-tanstack-query/commit/d88158cbfb7eb40be6aa0e088d8212b9d7059b2b))
+
 ## [0.2.2](https://github.com/eric-minassian/aws-tanstack-query/compare/v0.2.1...v0.2.2) (2026-01-24)
 
 
