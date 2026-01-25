@@ -71,6 +71,14 @@ function parsePaginatorFile(sourceFile: SourceFile, basePath: string): Paginatio
     outputTokenField = outputTokenField || commonPatterns.output;
   }
 
+  // If we still don't have valid token fields, return null to avoid generating invalid code
+  if (!inputTokenField || !outputTokenField) {
+    console.warn(
+      `[pagination] Could not determine token fields for ${operationName}, skipping infinite query generation`
+    );
+    return null;
+  }
+
   return {
     operationName,
     paginatorName,
@@ -119,8 +127,11 @@ function tryParseJsFile(basePath: string, operationName: string): { input: strin
           output: pageConfigMatch[2],
         };
       }
-    } catch {
-      // Ignore read errors
+    } catch (error) {
+      // Log warning but continue trying other paths
+      console.warn(
+        `[pagination] Failed to parse ${jsPath}: ${error instanceof Error ? error.message : "Unknown error"}`
+      );
     }
   }
 

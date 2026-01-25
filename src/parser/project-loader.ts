@@ -1,5 +1,5 @@
 import { Project, type SourceFile } from "ts-morph";
-import { resolve, join } from "path";
+import { resolve, join, basename } from "path";
 import { existsSync } from "fs";
 
 export interface LoadedProject {
@@ -89,9 +89,8 @@ export function getServiceName(loadedProject: LoadedProject): string {
     }
   }
 
-  // Fallback: extract from path
-  const pathParts = loadedProject.basePath.split("/");
-  const packageName = pathParts[pathParts.length - 1];
+  // Fallback: extract from path (use basename for cross-platform compatibility)
+  const packageName = basename(loadedProject.basePath);
   // Convert client-dynamodb to DynamoDB
   return packageName
     .replace(/^client-/, "")

@@ -117,10 +117,11 @@ export function filterCommands(
 }
 
 function matchGlob(text: string, pattern: string): boolean {
-  // Simple glob matching - supports * wildcard
+  // Glob matching - supports * (any chars) and ? (single char) wildcards
   const regexPattern = pattern
     .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-    .replace(/\*/g, ".*");
+    .replace(/\*/g, ".*")
+    .replace(/\?/g, ".");
   const regex = new RegExp(`^${regexPattern}$`, "i");
   return regex.test(text);
 }
