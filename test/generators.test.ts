@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  renderQueryOptions,
-  renderInfiniteQueryOptions,
-  renderMutationOptions,
-  renderQueryKeys,
-} from "../src/generator/templates.js";
+import { generateCode } from "../src/generator/codegen.js";
 import type { ClassifiedOperation } from "../src/analyzer/operation-classifier.js";
 import type { ParsedCommand } from "../src/parser/command-parser.js";
 
@@ -51,211 +46,309 @@ function createMutationOperation(operationName: string): ClassifiedOperation {
   };
 }
 
-describe("renderQueryOptions", () => {
-  it("should generate query options code", () => {
-    const result = renderQueryOptions("DynamoDB", createQueryOperation("GetItem"));
+describe("generateCode", () => {
+  describe("query-keys.ts", () => {
+    it("should generate query keys for operations", () => {
+      const operations: ClassifiedOperation[] = [
+        createQueryOperation("GetItem"),
+        createInfiniteQueryOperation("ListTables"),
+        createMutationOperation("PutItem"),
+      ];
 
-    expect(result.code).toMatchInlineSnapshot(`
-      "export function getItemQueryOptions({ client, input }: {
-        client: DynamoDBClient;
-        input: GetItemCommandInput;
-      }) {
-        return queryOptions({
-          queryKey: dynamoDBKeys.getItem(input),
-          queryFn: async () => {
-            const command = new GetItemCommand(input);
-            return client.send(command);
-          },
-        });
-      }"
-    `);
-  });
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations,
+      });
 
-  it("should return correct imports", () => {
-    const result = renderQueryOptions("S3", createQueryOperation("GetObject"));
+      const code = result.queryKeys.getFullText();
 
-    expect(result.imports).toEqual({
-      tanstack: ["queryOptions"],
-      types: ["GetObjectCommandInput"],
-      commands: ["GetObjectCommand"],
+      expect(code).toContain("export const dynamoDBKeys");
+      expect(code).toContain("all:");
+      expect(code).toContain("getItem:");
+      expect(code).toContain("listTables:");
+      expect(code).toContain("putItem:");
+      expect(code).toContain("as const");
+      expect(code).toContain("export type DynamoDBQueryKeys");
+    });
+
+    it("should use custom query key prefix", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createQueryOperation("GetItem")],
+        queryKeyPrefix: ["aws", "dynamodb"],
+      });
+
+      const code = result.queryKeys.getFullText();
+      expect(code).toContain('["aws","dynamodb"]');
+    });
+
+    it("should import input types", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createQueryOperation("GetItem")],
+      });
+
+      const code = result.queryKeys.getFullText();
+      expect(code).toContain("import type { GetItemCommandInput }");
+    });
+
+    it("should make mutation keys return functions without input", () => {
+      const result = generateCode({
+        serviceName: "S3",
+        clientName: "S3Client",
+        clientPackage: "@aws-sdk/client-s3",
+        operations: [createMutationOperation("DeleteObject")],
+      });
+
+      const code = result.queryKeys.getFullText();
+      expect(code).toContain("deleteObject: () =>");
+    });
+
+    it("should make infinite query keys have optional input", () => {
+      const result = generateCode({
+        serviceName: "S3",
+        clientName: "S3Client",
+        clientPackage: "@aws-sdk/client-s3",
+        operations: [createInfiniteQueryOperation("ListBuckets")],
+      });
+
+      const code = result.queryKeys.getFullText();
+      expect(code).toContain("listBuckets: (input?: ListBucketsCommandInput)");
     });
   });
 
-  it("should handle service names with multiple words", () => {
-    const result = renderQueryOptions("CloudFormation", createQueryOperation("DescribeStacks"));
+  describe("queries.ts", () => {
+    it("should generate query options for query operations", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createQueryOperation("GetItem")],
+      });
 
-    expect(result.code).toContain("cloudFormationKeys.describeStacks");
-    expect(result.code).toContain("CloudFormationClient");
-  });
-});
+      const code = result.queries!.getFullText();
 
-describe("renderInfiniteQueryOptions", () => {
-  it("should generate infinite query options code", () => {
-    const result = renderInfiniteQueryOptions("DynamoDB", createInfiniteQueryOperation("ListTables"));
+      expect(code).toContain("export function getItemQueryOptions");
+      expect(code).toContain("client: DynamoDBClient");
+      expect(code).toContain("input: GetItemCommandInput");
+      expect(code).toContain("queryOptions({");
+      expect(code).toContain("dynamoDBKeys.getItem(input)");
+      expect(code).toContain("new GetItemCommand(input)");
+      expect(code).toContain("client.send(command)");
+    });
 
-    expect(result.code).toMatchInlineSnapshot(`
-      "export function listTablesInfiniteQueryOptions({ client, input }: {
-        client: DynamoDBClient;
-        input: Omit<ListTablesCommandInput, 'NextToken'>;
-      }) {
-        return infiniteQueryOptions({
-          queryKey: dynamoDBKeys.listTables(input),
-          queryFn: async ({ pageParam }) => {
-            const command = new ListTablesCommand({
-              ...input,
-              NextToken: pageParam,
-            });
-            return client.send(command);
-          },
-          initialPageParam: undefined as ListTablesCommandInput['NextToken'],
-          getNextPageParam: (lastPage) => lastPage.NextToken,
-        });
-      }"
-    `);
-  });
+    it("should generate infinite query options for paginated operations", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createInfiniteQueryOperation("ListTables")],
+      });
 
-  it("should return correct imports", () => {
-    const result = renderInfiniteQueryOptions("S3", createInfiniteQueryOperation("ListObjects"));
+      const code = result.queries!.getFullText();
 
-    expect(result.imports).toEqual({
-      tanstack: ["infiniteQueryOptions"],
-      types: ["ListObjectsCommandInput"],
-      commands: ["ListObjectsCommand"],
+      expect(code).toContain("export function listTablesInfiniteQueryOptions");
+      expect(code).toContain("Omit<ListTablesCommandInput, 'NextToken'>");
+      expect(code).toContain("infiniteQueryOptions({");
+      expect(code).toContain("pageParam");
+      expect(code).toContain("NextToken: pageParam");
+      expect(code).toContain("getNextPageParam:");
+      expect(code).toContain("lastPage.NextToken");
+    });
+
+    it("should use custom pagination token fields", () => {
+      const operation: ClassifiedOperation = {
+        command: createMockCommand("Scan"),
+        type: "infiniteQuery",
+        pagination: {
+          operationName: "Scan",
+          paginatorName: "paginateScan",
+          inputTokenField: "ExclusiveStartKey",
+          outputTokenField: "LastEvaluatedKey",
+          inputTokenType: "Record<string, any> | undefined",
+          outputTokenType: "Record<string, any> | undefined",
+          sourceFile: {} as any,
+        },
+      };
+
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [operation],
+      });
+
+      const code = result.queries!.getFullText();
+
+      expect(code).toContain("Omit<ScanCommandInput, 'ExclusiveStartKey'>");
+      expect(code).toContain("ExclusiveStartKey: pageParam");
+      expect(code).toContain("lastPage.LastEvaluatedKey");
+    });
+
+    it("should import queryOptions from tanstack", () => {
+      const result = generateCode({
+        serviceName: "S3",
+        clientName: "S3Client",
+        clientPackage: "@aws-sdk/client-s3",
+        operations: [createQueryOperation("GetObject")],
+      });
+
+      const code = result.queries!.getFullText();
+      expect(code).toContain("import { queryOptions } from \"@tanstack/react-query\"");
+    });
+
+    it("should import infiniteQueryOptions for paginated operations", () => {
+      const result = generateCode({
+        serviceName: "S3",
+        clientName: "S3Client",
+        clientPackage: "@aws-sdk/client-s3",
+        operations: [createInfiniteQueryOperation("ListObjects")],
+      });
+
+      const code = result.queries!.getFullText();
+      expect(code).toContain("infiniteQueryOptions");
+    });
+
+    it("should return null when no query operations", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createMutationOperation("PutItem")],
+      });
+
+      expect(result.queries).toBeNull();
     });
   });
 
-  it("should throw error when pagination config is missing", () => {
-    const operation: ClassifiedOperation = {
-      command: createMockCommand("ListItems"),
-      type: "infiniteQuery",
-      // pagination is missing
-    };
+  describe("mutations.ts", () => {
+    it("should generate mutation options for mutation operations", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createMutationOperation("PutItem")],
+      });
 
-    expect(() => renderInfiniteQueryOptions("Test", operation)).toThrow(
-      "Operation ListItems is classified as infiniteQuery but has no pagination config"
-    );
-  });
+      const code = result.mutations!.getFullText();
 
-  it("should use custom pagination token fields", () => {
-    const operation: ClassifiedOperation = {
-      command: createMockCommand("Scan"),
-      type: "infiniteQuery",
-      pagination: {
-        operationName: "Scan",
-        paginatorName: "paginateScan",
-        inputTokenField: "ExclusiveStartKey",
-        outputTokenField: "LastEvaluatedKey",
-        inputTokenType: "Record<string, any> | undefined",
-        outputTokenType: "Record<string, any> | undefined",
-        sourceFile: {} as any,
-      },
-    };
+      expect(code).toContain("export function putItemMutationOptions");
+      expect(code).toContain("client: DynamoDBClient");
+      expect(code).toContain("mutationFn:");
+      expect(code).toContain("input: PutItemCommandInput");
+      expect(code).toContain("new PutItemCommand(input)");
+    });
 
-    const result = renderInfiniteQueryOptions("DynamoDB", operation);
+    it("should return null when no mutation operations", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createQueryOperation("GetItem")],
+      });
 
-    expect(result.code).toContain("Omit<ScanCommandInput, 'ExclusiveStartKey'>");
-    expect(result.code).toContain("ExclusiveStartKey: pageParam");
-    expect(result.code).toContain("lastPage.LastEvaluatedKey");
-  });
-});
+      expect(result.mutations).toBeNull();
+    });
 
-describe("renderMutationOptions", () => {
-  it("should generate mutation options code", () => {
-    const result = renderMutationOptions("DynamoDB", createMutationOperation("PutItem"));
+    it("should handle Delete operations", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createMutationOperation("DeleteItem")],
+      });
 
-    expect(result.code).toMatchInlineSnapshot(`
-      "export function putItemMutationOptions({ client }: {
-        client: DynamoDBClient;
-      }) {
-        return {
-          mutationFn: async (input: PutItemCommandInput) => {
-            const command = new PutItemCommand(input);
-            return client.send(command);
-          },
-        };
-      }"
-    `);
-  });
-
-  it("should return correct imports", () => {
-    const result = renderMutationOptions("S3", createMutationOperation("PutObject"));
-
-    expect(result.imports).toEqual({
-      tanstack: [],
-      types: ["PutObjectCommandInput"],
-      commands: ["PutObjectCommand"],
+      const code = result.mutations!.getFullText();
+      expect(code).toContain("deleteItemMutationOptions");
+      expect(code).toContain("DeleteItemCommand");
     });
   });
 
-  it("should handle Delete operations", () => {
-    const result = renderMutationOptions("DynamoDB", createMutationOperation("DeleteItem"));
+  describe("create-queries.ts", () => {
+    it("should generate factory function", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [
+          createQueryOperation("GetItem"),
+          createMutationOperation("PutItem"),
+        ],
+      });
 
-    expect(result.code).toContain("deleteItemMutationOptions");
-    expect(result.code).toContain("DeleteItemCommand");
-  });
-});
+      const code = result.createQueries.getFullText();
 
-describe("renderQueryKeys", () => {
-  it("should generate query keys for operations", () => {
-    const operations: ClassifiedOperation[] = [
-      createQueryOperation("GetItem"),
-      createInfiniteQueryOperation("ListTables"),
-      createMutationOperation("PutItem"),
-    ];
+      expect(code).toContain("export function createDynamoDBQueries");
+      expect(code).toContain("client: DynamoDBClient");
+      expect(code).toContain("getItem:");
+      expect(code).toContain("putItem:");
+    });
 
-    const result = renderQueryKeys("DynamoDB", operations);
+    it("should use Omit for infinite query inputs", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createInfiniteQueryOperation("ListTables")],
+      });
 
-    expect(result.code).toMatchInlineSnapshot(`
-      "export const dynamoDBKeys = {
-        all: ['dynamoDB'] as const,
-        getItem: (input: GetItemCommandInput) => [...dynamoDBKeys.all, 'getItem', input] as const,
-        listTables: (input?: ListTablesCommandInput) => [...dynamoDBKeys.all, 'listTables', input] as const,
-        putItem: () => [...dynamoDBKeys.all, 'putItem'] as const,
-      } as const;
-
-      export type DynamoDBQueryKeys = typeof dynamoDBKeys;"
-    `);
-  });
-
-  it("should return input types", () => {
-    const operations: ClassifiedOperation[] = [
-      createQueryOperation("GetItem"),
-      createQueryOperation("DescribeTable"),
-    ];
-
-    const result = renderQueryKeys("DynamoDB", operations);
-
-    expect(result.inputTypes).toContain("GetItemCommandInput");
-    expect(result.inputTypes).toContain("DescribeTableCommandInput");
+      const code = result.createQueries.getFullText();
+      expect(code).toContain("Omit<ListTablesCommandInput, 'NextToken'>");
+    });
   });
 
-  it("should use custom query key prefix", () => {
-    const result = renderQueryKeys(
-      "DynamoDB",
-      [createQueryOperation("GetItem")],
-      ["aws", "dynamodb"]
-    );
+  describe("index.ts", () => {
+    it("should export all modules", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [
+          createQueryOperation("GetItem"),
+          createMutationOperation("PutItem"),
+        ],
+      });
 
-    expect(result.code).toContain('all: ["aws","dynamodb"] as const');
-  });
+      const code = result.index.getFullText();
 
-  it("should handle empty operations list", () => {
-    const result = renderQueryKeys("DynamoDB", []);
+      expect(code).toContain("./query-keys.js");
+      expect(code).toContain("./create-queries.js");
+      expect(code).toContain("./queries.js");
+      expect(code).toContain("./mutations.js");
+    });
 
-    expect(result.code).toContain("dynamoDBKeys = {");
-    expect(result.code).toContain("all: ['dynamoDB'] as const");
-    expect(result.inputTypes).toHaveLength(0);
-  });
+    it("should not export queries when none exist", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createMutationOperation("PutItem")],
+      });
 
-  it("should make mutation keys return functions without input", () => {
-    const result = renderQueryKeys("S3", [createMutationOperation("DeleteObject")]);
+      const code = result.index.getFullText();
 
-    expect(result.code).toContain("deleteObject: () =>");
-  });
+      expect(code).not.toContain("./queries.js");
+      expect(code).toContain("./mutations.js");
+    });
 
-  it("should make infinite query keys have optional input", () => {
-    const result = renderQueryKeys("S3", [createInfiniteQueryOperation("ListBuckets")]);
+    it("should not export mutations when none exist", () => {
+      const result = generateCode({
+        serviceName: "DynamoDB",
+        clientName: "DynamoDBClient",
+        clientPackage: "@aws-sdk/client-dynamodb",
+        operations: [createQueryOperation("GetItem")],
+      });
 
-    expect(result.code).toContain("listBuckets: (input?: ListBucketsCommandInput)");
+      const code = result.index.getFullText();
+
+      expect(code).toContain("./queries.js");
+      expect(code).not.toContain("./mutations.js");
+    });
   });
 });
