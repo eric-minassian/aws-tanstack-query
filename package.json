@@ -54,7 +54,7 @@
     "@aws-sdk/client-dynamodb": "^3.975.0",
     "@tanstack/react-query": "^5.90.20",
     "@types/node": "^25.0.10",
-    "typescript": "^5.9.3",
+    "typescript": "^6.0.2",
     "vitest": "^4.0.18"
   },
   "peerDependenciesMeta": {
