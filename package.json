@@ -48,7 +48,7 @@
   ],
   "dependencies": {
     "prettier": "^3.8.1",
-    "ts-morph": "^27.0.2"
+    "ts-morph": "^28.0.0"
   },
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "^3.975.0",
